@@ -1,0 +1,312 @@
+\documentclass[journal,article,submit,moreauthors]{Definitions/mdpi} 
+\firstpage{1} 
+\makeatletter 
+\setcounter{page}{\@firstpage} 
+\makeatother
+\pubvolume{1}
+\issuenum{1}
+\articlenumber{0}
+\pubyear{2026}
+\copyrightyear{2026}
+\datereceived{ } 
+\daterevised{ } % Comment out if no revised date
+\dateaccepted{ } 
+\datepublished{ } 
+\Title{Simulasi Numerik Pengaruh Gesekan dan Momen Inersia terhadap Perlambatan Putaran Kipas Angin Menggunakan Python, Gnuplot, dan Arduino di Wokwi}
+\Author{Muhammad Ardy dan Muhammad Raditya Fatahillah}
+\AuthorNames{Muhammad Ardy dan Muhammad Raditya Fatahillah}
+\address[1]{Departemen Teknik Instrumentasi, Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia\\ NRP: Muhammad Ardy (2042261111) dan Muhammad Raditya Fatahillah (2042261117)\\ Proyek Fisika Terapan 2026 $\cdot$ Dinamika Rotasi $\cdot$ Dosen pengampu Bapak Radhy}
+\abstract{Baling-baling kipas masih berputar beberapa saat setelah listrik diputus. Kami menyimulasikan lima kondisi untuk mempelajari pengaruh hambatan dan momen inersia terhadap waktu perlambatan. Semua simulasi dimulai dari 1200 putaran per menit (rpm). Kami menghitung perubahan kecepatan dengan metode Euler dan Runge–Kutta orde empat (RK4), lalu membandingkannya dengan hasil perhitungan analitik. Saat koefisien redaman menjadi dua kali lipat, waktu untuk mencapai 60 rpm turun dari 10,78 menjadi 5,39 detik. Saat momen inersia menjadi tiga kali lipat pada redaman tetap, waktunya naik dari 5,99 menjadi 17,97 detik. Pada langkah waktu yang sama, hasil RK4 lebih dekat dengan solusi analitik. Pada lima mode Arduino di Wokwi, galat waktu pembacaan pulsa virtual terhadap teori paling besar 0,152\%.}
+\keyword{dinamika rotasi; kipas angin; redaman viskos; momen inersia; energi kinetik; integrasi numerik}
+\begin{document}
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\setlength{\emergencystretch}{2em}
+\section{Pendahuluan}
+Bagian kipas yang berputar disebut rotor. Setelah motor dimatikan, rotor masih bergerak karena memiliki inersia. Gesekan pada bantalan dan hambatan udara memperlambat putaran. Pengaruh keduanya dalam model ini disebut redaman \cite{b1,b2}.
+
+Momen inersia menyatakan seberapa sulit kecepatan putar suatu benda diubah. Nilainya bergantung pada massa dan jarak massa dari poros. Sebagai contoh, jika massa bilah lebih banyak berada di ujung, momen inersianya lebih besar. Pada hambatan yang sama, kipas itu akan lebih lama melambat.
+
+Kami membandingkan waktu perlambatan dari rumus, simulasi Python dan pembacaan pulsa virtual Arduino. Gnuplot menampilkan hasilnya dalam bentuk grafik.
+
+\subsection{Rumusan masalah}
+1. Jika momen inersia tetap, bagaimana redaman memengaruhi waktu yang diperlukan kipas untuk mencapai 60 rpm dan 12 rpm?
+
+2. Jika redaman tetap, bagaimana momen inersia memengaruhi waktu perlambatan, energi awal, dan jumlah putaran selama 35 detik?
+
+3. Seberapa dekat hasil Euler, RK4 dan pengukuran waktu ambang Arduino dengan teori?
+
+\section{Metode penelitian}
+\subsection{Model kipas dan pemilihan parameter}
+Kami menggunakan kipas rumah tangga 16 inci sebagai contoh. Spesifikasi Maspion EX167S mencantumkan diameter bilah 400 mm dan kecepatan 1150–1380 rpm \cite{b7}. Kami memilih 1200 rpm dalam rentang itu. Artinya, saat daya diputus, rotor berputar 20 kali per detik atau 125,66 rad/s.
+
+Nilai momen inersia (I) dan koefisien redaman (b) pada Tabel 1 adalah asumsi simulasi. Kami belum mengukur keduanya pada kipas tersebut. Sebagai gambaran, cakram dengan massa merata 0,18 kg dan jari-jari 0,20 m memiliki I = mR$^2$/2 = 0,0036 kg$\cdot$m$^2$ \cite{b1}. Kami memakai nilai ini sebagai acuan.
+
+Untuk melihat pengaruh redaman, kami memakai setengah dan dua kali nilai b acuan. Untuk melihat pengaruh inersia, kami memilih dua nilai I dengan perbandingan 1 banding 3. Karena kedua percobaan memakai satu kondisi acuan yang sama, jumlahnya menjadi lima skenario.
+
+Kami menganggap hambatan sebanding dengan kecepatan putar \cite{b6}. Chen dkk. \cite{b8} memakai pendekatan serupa pada putaran rendah untuk kipas pertanian. Dalam simulasi ini, kami menyederhanakan perhitungan dengan memakai pendekatan tersebut sepanjang putaran.
+
+Satu rekaman kecepatan hanya menunjukkan perbandingan b/I. Jika keduanya digandakan, kurva tidak berubah. Szántó dkk. \cite{b9} menggunakan tambahan inersia yang diketahui untuk memisahkan pengaruh inersia dan torsi pengereman pada motor.
+
+Simulasi berlangsung 35 detik karena skenario paling lambat mencapai 12 rpm pada detik ke-33,16.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{grafik1.pdf}\caption{Tampak depan rotor. Panah biru menunjukkan arah putaran positif, sedangkan panah jingga menunjukkan arah torsi yang menghambat putaran.}\end{figure}
+\begin{table}[H]\caption{Parameter simulasi dan dasar pemilihan. Nilai tengah I dan b menjadi acuan.}\centering\resizebox{\linewidth}{!}{\begin{tabular}{ccc}\toprule
+Besaran & Nilai & Dasar pemilihan\\\midrule
+Diameter nominal & 400 mm (16 inci) & Spesifikasi \cite{b7}\\
+Putaran awal & 1200 rpm (125,66 rad/s) & Dalam rentang \cite{b7}\\
+I (kg$\cdot$m$^2$) & 0,0020 / 0,0036 / 0,0060 & Asumsi inersia\\
+b (N$\cdot$m$\cdot$s/rad) & 0,0005 / 0,0010 / 0,0020 & Variasi redaman\\
+Langkah utama & 0,01 s & Uji konvergensi\\
+Durasi & 35 s & Ambang 1\% tercapai\\
+\bottomrule\end{tabular}}\end{table}
+\subsection{Sumbu rotasi dan persamaan gerak}
+Rotor dianggap kaku dan porosnya tetap. Putaran positif berlawanan arah jarum jam. Sudut $\theta$ berubah dengan kecepatan sudut $\omega$, sedangkan perubahan $\omega$ per detik disebut percepatan sudut $\alpha$.
+
+\begin{equation}\theta(0)=0,\quad\omega(0)=\omega_0>0,\quad\frac{d\theta}{dt}=\omega,\quad\alpha=\frac{d\omega}{dt}.\end{equation}
+Torsi adalah efek putar dari gaya. Setelah motor mati, torsi hambat melawan putaran sehingga tandanya negatif. Menurut hukum II Newton \cite{b1,b2},
+
+\begin{equation}\sum M_z=I\alpha=0-b\omega\quad\Rightarrow\quad I\frac{d\omega}{dt}=-b\omega.\end{equation}
+Kedua ruas dibagi dengan I$\omega$, lalu diintegralkan dari waktu 0 hingga t.
+
+\begin{equation}\frac{d\omega}{\omega}=-\frac{b}{I}\,dt\quad\Rightarrow\quad\int_{\omega_0}^{\omega(t)}\frac{du}{u}=-\frac{b}{I}\int_0^t ds.\end{equation}
+\begin{equation}\ln\!\left(\frac{\omega(t)}{\omega_0}\right)=-\frac{bt}{I}\quad\Rightarrow\quad\omega(t)=\omega_0\exp(-t/\tau),\quad\tau=\frac{I}{b}.\end{equation}
+Setelah satu konstanta waktu $\tau$ = 3,60 s, kecepatan acuan tinggal 36,8\% atau 441 rpm.
+
+\subsection{Waktu perlambatan}
+Kecepatan pada model mendekati nol secara bertahap. Kami menghitung waktu hingga kecepatan tersisa sebesar fraksi f dari kecepatan awal.
+
+\begin{equation}f=\frac{\omega(t_f)}{\omega_0}=\exp(-t_f/\tau)\quad\Rightarrow\quad\ln f=-\frac{t_f}{\tau}\quad\Rightarrow\quad t_f=\tau\ln(1/f).\end{equation}
+Dari 1200 rpm, ambang 5\% dan 1\% masing-masing setara dengan 60 dan 12 rpm.
+
+\begin{equation}t_{5\%}=3{,}60\ln(20)\,\mathrm{s}\approx10{,}78\,\mathrm{s},\qquad t_{1\%}=3{,}60\ln(100)\,\mathrm{s}\approx16{,}58\,\mathrm{s}.\end{equation}
+\subsection{Energi putaran}
+Bagian rotor pada jarak r dari poros memiliki kelajuan r$\omega$. Energi kinetik rotor adalah jumlah energi semua bagiannya \cite{b1,b2}.
+
+\begin{equation}E=\frac12\sum_i m_i(r_i\omega)^2=\frac12 I\omega^2,\qquad I=\sum_i m_i r_i^2.\end{equation}
+Karena energi bergantung pada kuadrat kecepatan, Persamaan (4) memberi
+
+\begin{equation}E(t)=\frac12 I\omega_0^2\exp(-2t/\tau)=E_0\exp(-2t/\tau).\end{equation}
+Turunan energi terhadap waktu menunjukkan seberapa cepat energi berkurang.
+
+\begin{equation}\frac{dE}{dt}=I\omega\frac{d\omega}{dt}=-b\omega^2,\qquad E_{\mathrm{dis}}(t)=E_0-E(t).\end{equation}
+Energi yang hilang dari putaran sama dengan energi awal dikurangi energi tersisa.
+
+\subsection{Jumlah putaran}
+Luas di bawah grafik kecepatan sudut terhadap waktu memberi sudut yang ditempuh.
+
+\begin{equation}\theta(T)=\int_0^T\omega_0\exp(-t/\tau)\,dt=\omega_0\tau[1-\exp(-T/\tau)].\end{equation}
+Satu putaran sama dengan 2$\pi$ radian. Dalam 35 detik, rotor acuan menempuh
+
+\begin{equation}N(T)=\frac{\theta(T)}{2\pi}=20\times3{,}60\,[1-\exp(-35/3{,}60)]\approx72{,}00.\end{equation}
+\subsection{Pemeriksaan satuan dan batas model}
+Kedua ruas Persamaan (2) bersatuan torsi. Karena radian tidak berdimensi, I/b bersatuan detik dan t/$\tau$ tidak berdimensi.
+
+\begin{equation}[I\alpha]=\mathrm{kg\,m^2/s^2}=\mathrm{N\,m},\quad[b\omega]=(\mathrm{N\,m\,s/rad})(\mathrm{rad/s})=\mathrm{N\,m}.\end{equation}
+\begin{equation}[I/b]=\frac{\mathrm{kg\,m^2}}{\mathrm{kg\,m^2/s}}=\mathrm{s},\quad[t/\tau]=1,\quad[E]=\mathrm{J}.\end{equation}
+Model linear mengabaikan hambatan udara kuadratik pada putaran tinggi dan gesekan kering yang berpengaruh saat rotor hampir berhenti.
+
+\subsection{Cara kerja simulasi dan perhitungan galat}
+Program menghitung sudut dan kecepatan setiap dt = 0,01 s. Dalam 35 s ada 3500 langkah. Kode berikut menerapkan Persamaan (2) dengan Euler atau RK4 \cite{b3,b4}.
+
+\begin{adjustwidth}{-\extralength}{0cm}\noindent\begin{minipage}[t]{0.58\linewidth}\textbf{Kode 1. Perubahan sudut dan kecepatan}\par\fontsize{8.5}{10.5}\selectfont
+\begin{verbatim}
+def simulasi(I, b, w0, dt, akhir, euler=False):
+    def f(w):
+        return -(b/I)*w
+    w, sudut = w0, 0.
+    hasil = [(0., w, sudut)]
+    for i in range(1, jumlah_langkah(akhir, dt)+1):
+        if euler:
+            sudut += dt*w
+            w += dt*f(w)
+        else:
+            u = w + dt*f(w)/2
+            v = w + dt*f(u)/2
+            z = w + dt*f(v)
+            sudut += dt/6*(w + 2*u + 2*v + z)
+            w += dt/6*(f(w) + 2*f(u) + 2*f(v) + f(z))
+        hasil.append((i*dt, w, sudut))
+    return hasil
+\end{verbatim}
+\end{minipage}\hfill\begin{minipage}[t]{0.39\linewidth}\textbf{Cara membaca kode}\par\small w0 adalah kecepatan awal. Pada setiap langkah, w menyatakan kecepatan sudut dalam rad/s dan sudut menyatakan posisi dalam radian.\par Fungsi f(w) menghitung percepatan sudut. Tanda negatif berarti putaran melambat.\par Jika euler bernilai True, program memakai laju perubahan pada awal langkah. Jika False, RK4 memakai w, dua taksiran di tengah (u dan v), lalu taksiran di akhir (z).\par Baris hasil.append menyimpan waktu, kecepatan, dan sudut untuk tabel dan grafik.\par Contoh langkah pertama Euler pada kondisi acuan, w = 125,66 rad/s dan f(w) = $-$34,91 rad/s$^2$. Setelah 0,01 s, w menjadi 125,31 rad/s.\end{minipage}\end{adjustwidth}
+\section{Hasil}
+\subsection{Pengaruh redaman terhadap kecepatan}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{hasil/grafik2.pdf}\caption{Redaman pada I = 0,0036 kg$\cdot$m$^2$. Garis utuh memakai RK4 (0,01 s), garis putus-putus memakai Euler (0,5 s) pada kondisi acuan.}\end{figure}
+Pada detik kelima, kecepatan rotor turun menjadi 62,75, 31,33, dan 7,81 rad/s untuk redaman rendah, acuan, dan tinggi.
+
+\subsection{Pengaruh momen inersia}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{hasil/grafik3.pdf}\caption{Kecepatan sudut tiga rotor dengan koefisien redaman tetap sebesar 0,0010 N$\cdot$m$\cdot$s/rad.}\end{figure}
+\begin{table}[H]\caption{Waktu menuju ambang 5\% dan 1\% dalam detik serta jumlah putaran selama 35 s.}\centering\resizebox{\linewidth}{!}{\begin{tabular}{ccccccc}\toprule
+Skenario & $\tau$ (s) & E$_0$ (J) & 5\% teori & 5\% RK4 & 1\% RK4 & N (35 s)\\\midrule
+\input{hasil/tabel2.tex}
+\bottomrule\end{tabular}}\end{table}
+Saat inersia naik tiga kali lipat, energi awal naik dari 15,79 ke 47,37 J. Pada redaman tetap, waktu menuju 60 rpm juga naik tiga kali lipat.
+
+\begin{adjustwidth}{-\extralength}{0cm}\noindent\begin{minipage}[t]{0.58\linewidth}\textbf{Kode 2. Waktu mencapai ambang kecepatan}\par\fontsize{8.5}{10.5}\selectfont
+\begin{verbatim}
+def ambang(data, fraksi):
+    target = fraksi*data[0][1]
+    for (t,w1,_),(t2,w2,_) in zip(data,data[1:]):
+        if w2 <= target <= w1:
+            return t+(t2-t)*(w1-target)/(w1-w2)
+    return None
+\end{verbatim}
+\end{minipage}\hfill\begin{minipage}[t]{0.39\linewidth}\textbf{Cara membaca kode}\par\small Untuk fraksi 0,05, targetnya 5\% dari kecepatan awal. Program mencari dua kecepatan yang mengapit target, lalu memperkirakan waktu di antaranya secara linear. None berarti ambang belum tercapai.\end{minipage}\end{adjustwidth}
+\subsection{Perubahan energi kinetik}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{hasil/grafik4.pdf}\caption{Energi kinetik, energi terdisipasi kumulatif, dan jumlah keduanya pada skenario acuan.}\end{figure}
+Dalam 3 detik, energi turun dari 28,42 menjadi 5,37 J. Jumlah energi tetap karena energi yang hilang dihitung dari selisih energi awal dan energi yang tersisa.
+
+\subsection{Ketelitian metode Euler dan RK4}
+\begin{adjustwidth}{-\extralength}{0cm}\noindent\begin{minipage}[t]{0.58\linewidth}\textbf{Kode 3. Galat terhadap solusi analitik}\par\fontsize{8.5}{10.5}\selectfont
+\begin{verbatim}
+def galat(I,b,w0,dt,T,euler):
+    pasangan = []
+    for t,w,_ in simulasi(I,b,w0,dt,T,euler):
+        teori = w0*exp(-b*t/I)
+        beda = abs(w-teori)
+        pasangan.append((100*beda/teori,beda))
+    return tuple(map(max,zip(*pasangan)))
+\end{verbatim}
+\end{minipage}\hfill\begin{minipage}[t]{0.39\linewidth}\textbf{Cara membaca kode}\par\small Nilai teori berasal dari Persamaan (4). Galat absolut adalah besar selisih w dan teori. Galat relatif dinyatakan dalam persen. Program mencari nilai terbesar masing-masing selama 15 detik pertama.\end{minipage}\end{adjustwidth}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{hasil/grafik5.pdf}\caption{Galat relatif maksimum kecepatan sudut pada skala logaritmik untuk skenario acuan.}\end{figure}
+\begin{table}[H]\caption{Galat maksimum pada 0–15 s. Notasi E-3 berarti dikalikan 0,001.}\centering\resizebox{\linewidth}{!}{\begin{tabular}{ccccc}\toprule
+$\Delta$t (s) & Euler (\%) & Euler (rad/s) & RK4 (\%) & RK4 (rad/s)\\\midrule
+\input{hasil/tabel3.tex}
+\bottomrule\end{tabular}}\end{table}
+\begin{table}[H]\caption{Kecepatan (rad/s) pada tiga redaman. Teori, Euler (0,5 s) dan energi untuk kondisi acuan.}\centering\resizebox{\linewidth}{!}{\begin{tabular}{ccccccc}\toprule
+t (s) & Rendah & Standar & Teori & Tinggi & Euler & E (J)\\\midrule
+\input{hasil/tabel4.tex}
+\bottomrule\end{tabular}}\end{table}
+\section{Pembahasan}
+Pada detik kelima, Euler dengan langkah 0,5 s memberi 28,17 rad/s, sedangkan rumus memberi 31,33 rad/s. Euler memakai perlambatan awal sepanjang langkah meskipun hambatan makin kecil.
+
+Saat langkah turun dari 0,10 ke 0,05 s, galat Euler berkurang sekitar 2 kali dan galat RK4 sekitar 16 kali, sesuai dengan orde ketelitiannya.
+
+Lestari dan Puspitaningrum \cite{b10} juga menemukan RK4 lebih teliti pada rangkaian RLC, tetapi memakai ukuran galat yang berbeda.
+
+\subsection{Kaitan dengan kipas rumah tangga}
+Mengganti bilah dapat mengubah inersia dan hambatan sekaligus. Perlu pengukuran langsung untuk menilai apakah model linear sesuai dengan kipas nyata.
+
+\subsection{Rancangan pengukuran putaran}
+Takometer optik membaca putaran tanpa menyentuh poros. Kami mengusulkan 12 penanda pemantul cahaya berjarak sama pada pusat baling-baling. Setiap penanda menghasilkan satu pulsa.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{grafik6.pdf}\caption{Alur pengukuran dari rotor hingga pengolahan data di Python. Waktu mulai dihitung saat daya motor diputus.}\end{figure}
+Komparator mengubah tegangan sensor menjadi pulsa digital. Dua batas tegangan membantu mencegah pulsa ganda akibat derau. Mikrokontroler mencatat selang antarpulsa $\Delta$t. Untuk P pulsa per putaran, kecepatan rata-ratanya adalah
+
+\begin{equation}\bar n=\frac{60}{P\,\Delta t}\;\mathrm{rpm},\qquad \bar\omega=\frac{2\pi}{P\,\Delta t}\;\mathrm{rad/s}.\end{equation}
+Dengan 12 penanda, 240 pulsa per detik berarti 20 putaran per detik atau 1200 rpm.
+
+\subsection{Ketelitian pencatat waktu}
+Kami mengasumsikan satu hitungan waktu sebesar 10 mikrodetik. Pengaruh relatifnya diperkirakan dengan membagi nilai itu dengan selang antarpulsa.
+
+\begin{table}[H]\caption{Perkiraan pengaruh satu hitungan waktu untuk 12 pulsa per putaran.}\centering\resizebox{\linewidth}{!}{\begin{tabular}{cccc}\toprule
+Putaran (rpm) & Frekuensi (Hz) & Selang (ms) & Pengaruh relatif\\\midrule
+1200 & 240 & 4,167 & 0,240\%\\
+60 & 12 & 83,333 & 0,012\%\\
+12 & 2,4 & 416,667 & 0,0024\%\\
+\bottomrule\end{tabular}}\end{table}
+Pada 1200 rpm, satu hitungan setara dengan 2,88 rpm. Tabel 5 belum mencakup pengaruh jarak antarpenanda dan respons sensor.
+
+Pada 12 rpm, sisa putaran model acuan hanya (12/60) $\times$ 3,60 = 0,72 putaran. Dengan satu penanda, pulsa berikutnya bisa tidak muncul. Penggunaan 12 penanda membantu mengatasi masalah ini.
+
+\subsection{Simulasi takometer dengan Arduino Uno di Wokwi}
+Takometer adalah alat untuk mengukur kecepatan putar. Di Wokwi, kami meniru sinyal sensor dengan pulsa listrik. Setiap 12 pulsa mewakili satu putaran. Ketika kipas melambat, jarak waktu antara dua pulsa bertambah.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{hasil/grafik7.pdf}\caption{Rangkaian pada proyek Wokwi. LCD menampilkan menu awal M1. Kedua tombol terhubung ke GND dan menggunakan resistor pull-up internal Arduino.}\end{figure}
+Tombol biru (M) memilih mode. Tombol hijau (S) memulai atau mengulang pengujian selama 35 detik dari 1200 rpm. Setelah satu mode selesai, kami mencatat waktu saat putaran turun ke 60 rpm dan 12 rpm di Serial Monitor, lalu memilih mode berikutnya.
+
+\subsection{Cara program membaca putaran}
+Program membagi momen inersia dengan koefisien redaman untuk mendapatkan konstanta waktu. Timer1 memakai nilai ini untuk mengatur pulsa di D8 sesuai model perlambatan. Kabel D8 ke D2 membawa sinyal itu ke bagian pembaca.
+
+{\small
+\begin{verbatim}
+tau = inersia[mode]/redaman[mode];
+\end{verbatim}
+}
+Setiap kali sinyal D2 berubah dari rendah ke tinggi, Arduino menjalankan fungsi bacaPulsa(). Fungsi ini menyimpan selisih waktu dari pulsa sebelumnya dalam mikrodetik. Berikut cuplikan dari fungsi loop().
+
+{\small
+\begin{verbatim}
+dt=((dt+5UL)/10UL)*10UL;
+if (dt==0) return;
+rpm=60000000.0f/(PPR*(float)dt);
+t=((akhir-mulai)-dt*0.5f)/1000000.0f;
+periksaAmbang(60,rpm,t,t5); periksaAmbang(12,rpm,t,t1);
+\end{verbatim}
+}
+Baris pertama membulatkan selang waktu ke kelipatan 10 mikrodetik. Baris kedua mencegah pembagian dengan nol. Satu menit berisi 60 juta mikrodetik. Jika dt sebesar 5000 mikrodetik dan PPR sebesar 12, hasilnya 60.000.000/(12 $\times$ 5000) = 1000 rpm.
+
+Nilai t menyatakan waktu di tengah dua pulsa. Fungsi periksaAmbang memperkirakan waktu ketika putaran melewati batas dari dua bacaan yang mengapitnya. Hasil untuk 60 rpm disimpan di t5 dan untuk 12 rpm di t1.
+
+Proyek Wokwi \url{https://wokwi.com/projects/483441748448842753}
+\subsection{Perbandingan waktu perlambatan pada lima mode}
+Kami membandingkan waktu hasil rumus analitik, perhitungan RK4 di Python dan pembacaan pulsa Arduino di Wokwi. Ambang 60 rpm dan 12 rpm masing-masing setara dengan 5\% dan 1\% dari putaran awal. Kipas masih berputar pada kedua batas ini.
+
+\begin{table}[H]\caption{Waktu mencapai tiap batas dan galat relatif Wokwi terhadap teori.}\centering\resizebox{\linewidth}{!}{\begin{tabular}{ccccccc}\toprule
+Mode & Kondisi & Batas (rpm) & Teori (s) & RK4 (s) & Wokwi (s) & Galat (\%)\\\midrule
+M1 & Acuan & 60 & 10,7846 & 10,7846 & 10,7855 & 0,008\\
+M1 & Acuan & 12 & 16,5786 & 16,5786 & 16,5847 & 0,037\\
+M2 & Redaman rendah & 60 & 21,5693 & 21,5693 & 21,5711 & 0,008\\
+M2 & Redaman rendah & 12 & 33,1572 & 33,1572 & 33,1615 & 0,013\\
+M3 & Redaman tinggi & 60 & 5,3923 & 5,3923 & 5,3937 & 0,026\\
+M3 & Redaman tinggi & 12 & 8,2893 & 8,2893 & 8,3019 & 0,152\\
+M4 & Rotor ringan & 60 & 5,9915 & 5,9915 & 5,9932 & 0,029\\
+M4 & Rotor ringan & 12 & 9,2103 & 9,2103 & 9,2242 & 0,150\\
+M5 & Rotor berat & 60 & 17,9744 & 17,9744 & 17,9756 & 0,007\\
+M5 & Rotor berat & 12 & 27,6310 & 27,6310 & 27,6346 & 0,013\\
+\bottomrule\end{tabular}}\end{table}
+Waktu teori dan RK4 sama setelah dibulatkan ke empat angka desimal. Untuk menghitung galat, kami memakai waktu teori sebelum pembulatan. Contohnya, pada M1 untuk 60 rpm, selisihnya sekitar 0,000864 detik. Jika dibagi 10,784636 detik dan dikalikan 100\%, hasilnya sekitar 0,008\%.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{hasil/grafik8.pdf}\caption{Selisih waktu Wokwi dikurangi waktu teori untuk tiap mode. Satu milidetik (ms) sama dengan 0,001 detik. Gnuplot menggambar selisih agar perbedaan kecil terlihat.}\end{figure}
+Pada M2, redaman paling rendah membuat kipas paling lama mencapai 60 rpm, yaitu 21,5711 detik. Pada M3, redaman paling tinggi mempersingkat waktu menjadi 5,3937 detik. Saat redaman sama, rotor berat (M5) memerlukan waktu sekitar tiga kali waktu rotor ringan (M4).
+
+Pada 12 rpm, selisih waktu terbesar terjadi pada M4, yaitu 13,86 ms. Galat persentase terbesar terjadi pada M3, yaitu 0,152\%, karena waktu acuannya lebih pendek. Saat putaran rendah, pulsa lebih jarang sehingga perkiraan waktu ambang lebih peka terhadap jarak antarbacaan.
+
+Pulsa virtual dibuat dari persamaan yang sama dengan teori. Hasil ini menunjukkan ketelitian program pembaca pulsa dalam simulasi. Pengujian langsung masih diperlukan untuk mengetahui perilaku kipas rumah tangga yang sebenarnya.
+
+\subsection{Sumber kesalahan pengukuran}
+Pada putaran tetap, satu pulsa terlewat membuat bacaan menjadi separuh nilai sebenarnya. Pantulan ganda membuat bacaan terlalu tinggi. Periksa jumlah pulsa per putaran dan bandingkan hasilnya dengan takometer acuan.
+
+Sensor memberi kecepatan rata-rata antara dua pulsa. Sebagai pembanding, gunakan sudut dari Persamaan (10) pada awal dan akhir selang yang sama.
+
+\begin{equation}\bar\omega_{\mathrm{model}}=\frac{\theta(t_2)-\theta(t_1)}{t_2-t_1}.\end{equation}
+Perkirakan waktu ambang dari dua bacaan yang mengapitnya. Rancangan sensor ini belum diuji pada kipas fisik.
+
+\section{Kesimpulan dan saran}
+Saat redaman digandakan, waktu menuju 60 rpm turun dari 10,78 menjadi 5,39 detik. Saat momen inersia menjadi tiga kali lipat pada redaman tetap, waktunya naik dari 5,99 menjadi 17,97 detik. Jadi, semakin besar nilai I/b, semakin lama rotor melambat.
+
+Galat waktu terbesar pada simulasi Arduino sebesar 0,152\%.
+
+Kami menyarankan RK4 dengan langkah 0,01 detik karena galatnya paling kecil dalam pengujian ini. Saat menguji kipas, ukur waktu menuju 60 rpm terlebih dahulu karena pulsa lebih sering muncul daripada pada 12 rpm.
+
+\section{Lampiran komputasi}
+Gnuplot 6.0.2 melalui WebAssembly membuat Gambar 2–5 dan 8 dari data Python dan ringkasan Wokwi \cite{b5}. Ikuti petunjuk di README.md, lalu jalankan perintah berikut.
+
+{\small
+\begin{verbatim}
+python3 simulasi.py --grafik wasm
+python3 uji.py
+python3 banding.py
+\end{verbatim}
+}
+Folder Arduino memuat kode, rangkaian, file libraries.txt, tautan proyek dan ringkasan Serial Monitor. Data Tabel 6 ada di hasil/perbandingan.csv.
+
+Ketujuh uji program berhasil. Pada kondisi acuan selama 35 detik, hasil integrasi daya hambat berbeda kurang dari 0,0001 J dari penurunan energi kinetik.
+
+\begin{adjustwidth}{-\extralength}{0cm}
+\reftitle{Daftar Pustaka}
+\begin{thebibliography}{999}
+\bibitem{b1} Halliday, D., Resnick, R., Walker, J. Fundamentals of Physics. Edisi ke-10. Wiley, Hoboken, 2014.
+\bibitem{b2} Kleppner, D., Kolenkow, R. An Introduction to Mechanics. Edisi ke-2. Cambridge University Press, Cambridge, 2014.
+\bibitem{b3} Chapra, S.C., Canale, R.P. Numerical Methods for Engineers. Edisi ke-7. McGraw-Hill Education, New York, 2015.
+\bibitem{b4} Giordano, N.J., Nakanishi, H. Computational Physics. Edisi ke-2. Pearson Prentice Hall, Upper Saddle River, 2006.
+\bibitem{b5} Janert, P.K. Gnuplot in Action: Understanding Data with Graphs. Edisi ke-2. Manning Publications, Shelter Island, 2016.
+\bibitem{b6} Agliolo Gallitto, A., Carotenuto, M.R., Termini, G., Battaglia, O.R., Fazio, C. Exploring rotations by a modified fidget spinner and a smartphone. Physics Education 60, 035004, 2025. https://doi.org/10.1088/1361-6552/adba33
+\bibitem{b7} Pemerintah Kabupaten Lamandau. Standar Harga Satuan Tahun Anggaran 2025. Entri Maspion EX167S, ID 4455873, hlm. PDF 362.
+\bibitem{b8} Chen, J., Wang, B., He, Y., Feng, Q., Lu, C., Yuan, P., Ji, C. Cascaded MRAC-Feedforward Composite Control Strategy for Negative Pressure Stabilization of an Electric-Driven Seeding Fan. Agriculture 16(21), 2302, 2026. https://doi.org/10.3390/agriculture16212302
+\bibitem{b9} Szántó, A., Ádámkó, É., Juhász, G., Sziki, G.Á. Simultaneous measurement of the moment of inertia and braking torque of electric motors applying additional inertia. Measurement 204, 112135, 2022. https://doi.org/10.1016/j.measurement.2022.112135
+\bibitem{b10} Lestari, S.P., Puspitaningrum, A. Comparison of the Euler Method, Fourth-Order Runge-Kutta Method, and Runge-Kutta-Fehlberg Method in Solving an RLC System. Jurnal Ilmiah Matematika dan Terapan 23(1), 41–53, 2026. https://doi.org/10.22487/2540766X.2026.v23.i1.18107
+\end{thebibliography}
+\end{adjustwidth}
+\end{document}
